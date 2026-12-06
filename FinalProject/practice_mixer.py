@@ -23,6 +23,15 @@ def scale_timestamp(sec: float | None, speed_pct: int) -> float | None:
     return float(sec) * factor
 
 
+def set_system_volume(vol_pct: int):
+    clamped = max(0, min(100, int(vol_pct)))
+    subprocess.run(
+        ["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{clamped}%"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
 class AudioPlayer:
     def __init__(self):
         self.proc: subprocess.Popen | None = None
@@ -42,7 +51,6 @@ class AudioPlayer:
         self,
         is_playing: bool,
         wav_path: str | None,
-        volume: int,
         start: float,
         end: float | None,
     ):
@@ -50,9 +58,9 @@ class AudioPlayer:
             self.stop()
             return
 
+        # Volume is intentionally excluded from key so changing volume never restarts playback
         key = (
             wav_path,
-            volume,
             round(start, 3),
             round(end, 3) if end is not None else None,
         )
@@ -65,10 +73,9 @@ class AudioPlayer:
             "-nodisp",
             "-autoexit",
             "-loglevel", "quiet",
-            "-volume", str(max(0, min(100, volume))),
+            "-volume", "100",
             "-ss", f"{max(0.0, start):.2f}",
         ]
-        # Looping is default while playing
         if end is not None and end > start:
             cmd += ["-t", f"{(end - start):.2f}"]
         cmd += ["-loop", "0", wav_path]
@@ -130,7 +137,8 @@ def draw_marquee_line(
     elif t < 2 * pause_sec + travel_time:
         offset = float(overflow)
     else:
-        offset = max(0.0, overflow - (t - 2 * pause_sec - travel_time) * speed_px_per_sec)
+        offset = max(0.0, overflow - (t - 2 * pause_sec -
+                     travel_time) * speed_px_per_sec)
 
     draw.text((-int(round(offset)), y), text, font=font, fill=255)
 
@@ -151,7 +159,8 @@ def draw_oled(
     status_line = f"Section: {cp_name}"
 
     draw_marquee_line(draw, song_title, y=0, max_width=128, font=font, now=now)
-    draw_marquee_line(draw, status_line, y=11, max_width=128, font=font, now=now)
+    draw_marquee_line(draw, status_line, y=11,
+                      max_width=128, font=font, now=now)
     draw.text((0, 22), f"SPD:{speed_pct}%  VOL:{vol}%", font=font, fill=255)
 
     oled.image(img)
@@ -160,7 +169,8 @@ def draw_oled(
 
 def main():
     if not MANIFEST_PATH.exists():
-        raise FileNotFoundError("Run preprocess_tracks.py first to generate songs_manifest.json")
+        raise FileNotFoundError(
+            "Run preprocess_tracks.py first to generate songs_manifest.json")
 
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     songs = manifest.get("songs", [])
@@ -183,19 +193,22 @@ def main():
     default_spd = int(round(song.get("default_speed", 1.0) * 100))
     speed_pct = default_spd if default_spd in SPEED_STEPS else SPEED_STEPS[0]
     volume = 75
+    set_system_volume(volume)
 
     try:
         while True:
             now = time.monotonic()
             song = songs[song_idx]
-            checkpoints = song.get("checkpoints", [{"name": "Full", "start": 0.0, "end": None}])
+            checkpoints = song.get(
+                "checkpoints", [{"name": "Full", "start": 0.0, "end": None}])
             cp_idx = max(0, min(cp_idx, len(checkpoints) - 1))
             cp = checkpoints[cp_idx]
             base_start_sec = float(cp.get("start", 0.0))
             base_end_raw = cp.get("end", None)
-            base_end_sec = float(base_end_raw) if base_end_raw is not None else None
+            base_end_sec = float(
+                base_end_raw) if base_end_raw is not None else None
 
-            # 1. Encoder Rotation: Select Checkpoint (never changes play/pause state)
+            # 1. Encoder Rotation: Select Checkpoint (restarts section if playing)
             enc_pos = encoder.position
             if enc_pos != last_enc_pos:
                 delta = enc_pos - last_enc_pos
@@ -203,7 +216,8 @@ def main():
                 cp = checkpoints[cp_idx]
                 base_start_sec = float(cp.get("start", 0.0))
                 base_end_raw = cp.get("end", None)
-                base_end_sec = float(base_end_raw) if base_end_raw is not None else None
+                base_end_sec = float(
+                    base_end_raw) if base_end_raw is not None else None
                 last_enc_pos = enc_pos
                 if is_playing:
                     player.stop()
@@ -212,7 +226,7 @@ def main():
             enc_pressed = not enc_btn.value
             if enc_pressed and not last_enc_btn:
                 is_playing = not is_playing
-                player.stop()  # Always resets/starts cleanly from scaled start_sec
+                player.stop()
             last_enc_btn = enc_pressed
 
             # 3. Joystick: Speed (X), Volume (Y), Next Song (Click)
@@ -231,7 +245,7 @@ def main():
                 time.sleep(0.2)
             last_joy_btn = joy_btn_pressed
 
-            # Speed on X (inverted joystick): Left increases speed, Right decreases speed
+            # Speed on X: Left increases speed, Right decreases speed (restarts section if playing)
             if now - last_speed_move > 0.28:
                 s_i = SPEED_STEPS.index(speed_pct)
                 if x_val < 300 and s_i > 0:
@@ -245,16 +259,18 @@ def main():
                     if is_playing:
                         player.stop()
 
-            # Volume on Y (inverted joystick): Up decreases volume, Down increases volume
+            # Volume on Y: Up decreases volume, Down increases volume (live, never restarts section)
             if now - last_vol_move > 0.12:
-                if y_val > 700:
+                if y_val > 700 and volume > 0:
                     volume = max(0, volume - 5)
+                    set_system_volume(volume)
                     last_vol_move = now
-                elif y_val < 300:
+                elif y_val < 300 and volume < 100:
                     volume = min(100, volume + 5)
+                    set_system_volume(volume)
                     last_vol_move = now
 
-            # 4. OLED & Audio Sync (scale checkpoint timestamps to match slowed audio duration)
+            # 4. OLED & Audio Sync
             scaled_start = scale_timestamp(base_start_sec, speed_pct) or 0.0
             scaled_end = scale_timestamp(base_end_sec, speed_pct)
 
@@ -271,7 +287,7 @@ def main():
             )
 
             wav_path = song.get("rendered_files", {}).get(str(speed_pct))
-            player.sync(is_playing, wav_path, volume, scaled_start, scaled_end)
+            player.sync(is_playing, wav_path, scaled_start, scaled_end)
 
             time.sleep(0.03)
 
