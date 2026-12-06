@@ -326,6 +326,55 @@
         "90": "processed_tracks/What Could Have Been -  Arcane Piano Cover/speed_90.wav",
         "85": "processed_tracks/What Could Have Been -  Arcane Piano Cover/speed_85.wav"
       }
+    },
+    {
+      "id": "Fuyu no Hanashi - Piano Cover",
+      "title": "Fuyu No Hanashi - Piano Cover",
+      "source": "raw_tracks/Fuyu no Hanashi - Piano Cover.mp3",
+      "default_speed": 1.0,
+      "checkpoints": [
+        {
+          "name": "Full Track",
+          "start": 0.0,
+          "end": null
+        },
+        {
+          "name": "Opening - Wanting to scream and cry but not being able to express it",
+          "start": 0.0,
+          "end": 16.0
+        },
+        {
+          "name": "Verse 1 - Mafuyu Starts to Sing",
+          "start": 15.0,
+          "end": 51.0
+        },
+        {
+          "name": "Chorus",
+          "start": 50.0,
+          "end": 83.0
+        },
+        {
+          "name": "MADA",
+          "start": 80.0,
+          "end": 134.0
+        },
+        {
+          "name": "Bridge - I can’t forgive you, I can’t forgive myself, but I want to. I miss you",
+          "start": 130.0,
+          "end": 161.0
+        },
+        {
+          "name": "Chorus",
+          "start": 160.0,
+          "end": null
+        }
+      ],
+      "rendered_files": {
+        "100": "processed_tracks/Fuyu no Hanashi - Piano Cover/speed_100.wav",
+        "95": "processed_tracks/Fuyu no Hanashi - Piano Cover/speed_95.wav",
+        "90": "processed_tracks/Fuyu no Hanashi - Piano Cover/speed_90.wav",
+        "85": "processed_tracks/Fuyu no Hanashi - Piano Cover/speed_85.wav"
+      }
     }
   ]
 }
