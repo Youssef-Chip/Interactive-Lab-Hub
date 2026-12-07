@@ -43,7 +43,8 @@ def render_speed_variant(src_file: Path, dst_file: Path, speed: float) -> None:
         "-c:a", "pcm_s16le",
         str(dst_file),
     ]
-    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL)
 
 
 def load_or_init_manifest(audio_files: list[Path]) -> dict:
@@ -57,7 +58,7 @@ def load_or_init_manifest(audio_files: list[Path]) -> dict:
     for f in audio_files:
         song_id = f.stem
         if song_id not in existing_ids:
-            # Customize checkpoints per song in songs_manifest.json after generation
+            # Customize checkpoints per song in songs_manifest.json
             data["songs"].append({
                 "id": song_id,
                 "title": song_id.replace("_", " ").title(),
@@ -70,25 +71,67 @@ def load_or_init_manifest(audio_files: list[Path]) -> dict:
                 ],
             })
 
-    MANIFEST_PATH.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    MANIFEST_PATH.write_text(
+        json.dumps(data, indent=2),
+        encoding="utf-8"
+    )
+
     return data
 
 
-def main() -> None:
+def main(selected_songs=None) -> None:
     RAW_DIR.mkdir(exist_ok=True)
     OUT_DIR.mkdir(exist_ok=True)
 
     exts = {".wav", ".mp3", ".flac", ".m4a", ".ogg"}
-    audio_files = sorted([p for p in RAW_DIR.iterdir() if p.is_file() and p.suffix.lower() in exts])
+
+    audio_files = sorted([
+        p for p in RAW_DIR.iterdir()
+        if p.is_file() and p.suffix.lower() in exts
+    ])
 
     if not audio_files:
-        print(f"No audio files found in '{RAW_DIR}/'. Add recordings and re-run.")
+        print(
+            f"No audio files found in '{RAW_DIR}/'. Add recordings and re-run.")
         return
+
+    # If songs are specified, only process those songs.
+    # An empty list means process everything.
+    if selected_songs:
+        # Also allow a single string instead of a list
+        if isinstance(selected_songs, str):
+            selected_songs = [selected_songs]
+
+        for name in selected_songs:
+            if not any(p.name == name or p.stem == name for p in audio_files):
+                print(f"Warning: Song '{name}' not found in '{RAW_DIR}/'.")
+
+        audio_files = [
+            p for p in audio_files
+            if p.name in selected_songs or p.stem in selected_songs
+        ]
+
+        if not audio_files:
+            print("No matching songs found.")
+            return
+
+    print(f"Processing {len(audio_files)} song(s):")
+    for f in audio_files:
+        print(f"  - {f.name}")
+
+    print()
 
     manifest = load_or_init_manifest(audio_files)
 
+    # Only render the selected songs
+    selected_ids = {p.stem for p in audio_files}
+
     for song in manifest["songs"]:
+        if song["id"] not in selected_ids:
+            continue
+
         src = Path(song["source"])
+
         if not src.exists():
             print(f"Skipping missing source: {src}")
             continue
@@ -99,13 +142,26 @@ def main() -> None:
         for spd in SPEEDS:
             pct = int(round(spd * 100))
             out_wav = song_out_dir / f"speed_{pct}.wav"
+
             print(f"Rendering {song['title']} @ {pct}% -> {out_wav}")
+
             render_speed_variant(src, out_wav, spd)
+
             song["rendered_files"][str(pct)] = str(out_wav)
 
-    MANIFEST_PATH.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    print(f"\nDone. Please edit '{MANIFEST_PATH}' to customize per-song loop checkpoints.")
+    MANIFEST_PATH.write_text(
+        json.dumps(manifest, indent=2),
+        encoding="utf-8"
+    )
+
+    print(
+        f"\nDone. Please edit '{MANIFEST_PATH}' to customize per-song loop checkpoints.")
 
 
 if __name__ == "__main__":
-    main()
+
+    # Specify which songs to process.
+    # Leave the list empty to process ALL songs.
+    new_songs = []
+
+    main(new_songs)
