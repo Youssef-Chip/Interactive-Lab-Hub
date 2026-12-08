@@ -968,7 +968,4 @@ One limitation of my user testing is that I was not able to get enough feedback 
 
 The following video demonstrates the functionality of Your Loop in April and how the device can be used during a piano practice session.
 
-[![Watch the Your Loop in April Demonstration Video](https://img.youtube.com/vi/osUrbWk0h8k/0.jpeg)](https://www.youtube.com/watch?v=osUrbWk0h8k)
-
-[](https://www.youtube.com/watch?v=osUrbWk0h8k)
-
+[![Your Loop in April Demonstration Video](https://img.youtube.com/vi/osUrbWk0h8k/0.jpg)](https://www.youtube.com/watch?v=osUrbWk0h8k)
