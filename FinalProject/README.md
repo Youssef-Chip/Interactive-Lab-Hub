@@ -33,6 +33,14 @@ To avoid unnecessary audio processing during playback, the Raspberry Pi uses tra
 - Start and stop playback of a section.
 - View the selected track, section, speed, and volume on an OLED screen.
 
+### Behind the Name — Your Loop in April
+
+Since this project is related to one of my hobbies, playing the piano, I also wanted to give it a name that meant something to me personally.
+
+One of my favorite anime series is *Your Lie in April*, which revolves around music and, more specifically, playing the piano. I decided to use its title as inspiration for the name of my device, with a small play on words.
+
+I replaced "Lie" with "Loop" as a reference to one of the main features of the device, which allows the user to repeatedly loop specific sections of a musical piece while practicing.
+
 ## 2. Project Planning
 
 ### Project Timeline
@@ -967,5 +975,7 @@ One limitation of my user testing is that I was not able to get enough feedback 
 ## 11. Demonstration Video
 
 The following video demonstrates the functionality of Your Loop in April and how the device can be used during a piano practice session.
+
+Click on the image below to watch the demonstration video.
 
 [![Your Loop in April Demonstration Video](https://img.youtube.com/vi/osUrbWk0h8k/0.jpg)](https://www.youtube.com/watch?v=osUrbWk0h8k)
