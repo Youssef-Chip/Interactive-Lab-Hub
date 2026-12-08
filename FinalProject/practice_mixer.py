@@ -229,9 +229,9 @@ def main():
                 player.stop()
             last_enc_btn = enc_pressed
 
-            # 3. Joystick: Speed (X), Volume (Y), Next Song (Click)
-            x_val = joy.horizontal
-            y_val = joy.vertical
+            # 3. Joystick: Speed (X), Volume (Y), Next Song (Click) (inverted because of orientation during setup)
+            x_val = joy.vertical
+            y_val = joy.horizontal
             joy_btn_pressed = (joy.button == 0)
 
             if joy_btn_pressed and not last_joy_btn:
